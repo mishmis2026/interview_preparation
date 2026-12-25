@@ -1310,13 +1310,16 @@ function speakText(text) {
   if (!window.speechSynthesis) return;
   window.speechSynthesis.cancel();
   const utter = new SpeechSynthesisUtterance(text);
-  utter.rate = 0.95;
-  utter.pitch = 1;
+  utter.rate = 0.82;
+  utter.pitch = 0.85;
   utter.volume = 1;
   const voices = window.speechSynthesis.getVoices();
-  const preferred = voices.find(v => v.lang === 'en-US' && v.name.includes('Google')) ||
-                    voices.find(v => v.lang === 'en-US') ||
-                    voices[0];
+  const maleNames = ['Alex','Daniel','Fred','Tom','David','Mark','James','Google UK English Male','Microsoft David','Microsoft Mark','Aaron','Rishi'];
+  const preferred =
+    voices.find(v => maleNames.some(n => v.name.includes(n)) && v.lang.startsWith('en')) ||
+    voices.find(v => v.name.toLowerCase().includes('male') && v.lang.startsWith('en')) ||
+    voices.find(v => v.lang === 'en-US') ||
+    voices[0];
   if (preferred) utter.voice = preferred;
   window.speechSynthesis.speak(utter);
 }
