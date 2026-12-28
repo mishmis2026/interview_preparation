@@ -253,6 +253,7 @@
     EM Interview Prep
   </div>
   <div class="header-actions">
+    <button class="btn btn-secondary btn-sm" onclick="exportAudioText()">🎧 Audio</button>
     <button class="btn btn-secondary btn-sm" onclick="exportPDF()">📄 PDF</button>
     <button class="btn btn-secondary btn-sm" onclick="exportHistory()">⬇ Export</button>
     <button class="btn-icon" onclick="openSettings()" title="Settings">⚙</button>
@@ -1424,6 +1425,33 @@ async function callClaude(prompt) {
   const jsonMatch = text.match(/\{[\s\S]*\}/);
   if (!jsonMatch) throw new Error('No JSON in response');
   return jsonMatch[0];
+}
+
+// ===================== AUDIO TEXT EXPORT =====================
+function exportAudioText() {
+  let lines = [];
+  let qNum = 0;
+  lines.push('EM Interview Prep — Audio Script');
+  lines.push('Praveen Kumar Surulivel — Mercedes-Benz Malaysia Interview');
+  lines.push('');
+  for (const [cat, data] of Object.entries(QUESTIONS)) {
+    lines.push('--- ' + cat + ' ---');
+    lines.push('');
+    for (const item of data.questions) {
+      qNum++;
+      lines.push('Question ' + qNum + '. ' + item.q);
+      lines.push('');
+      lines.push('Answer. ' + (item.answer || 'No answer available.'));
+      lines.push('');
+      lines.push('---');
+      lines.push('');
+    }
+  }
+  const blob = new Blob([lines.join('\n')], { type: 'text/plain' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'interview-audio-script.txt';
+  a.click();
 }
 
 // ===================== PDF EXPORT =====================
