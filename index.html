@@ -253,6 +253,7 @@
     EM Interview Prep
   </div>
   <div class="header-actions">
+    <button class="btn btn-secondary btn-sm" onclick="exportPDF()">📄 PDF</button>
     <button class="btn btn-secondary btn-sm" onclick="exportHistory()">⬇ Export</button>
     <button class="btn-icon" onclick="openSettings()" title="Settings">⚙</button>
   </div>
@@ -1423,6 +1424,42 @@ async function callClaude(prompt) {
   const jsonMatch = text.match(/\{[\s\S]*\}/);
   if (!jsonMatch) throw new Error('No JSON in response');
   return jsonMatch[0];
+}
+
+// ===================== PDF EXPORT =====================
+function exportPDF() {
+  let qNum = 0;
+  let html = `<!DOCTYPE html><html><head><meta charset="UTF-8">
+<title>EM Interview Prep — Q&A Reference</title>
+<style>
+  body { font-family: Georgia, serif; font-size: 15px; line-height: 1.7; color: #111; background: #fff; max-width: 800px; margin: 0 auto; padding: 32px 24px; }
+  h1 { font-size: 22px; border-bottom: 3px solid #1a3a6b; padding-bottom: 10px; margin-bottom: 6px; color: #1a3a6b; }
+  .meta { font-size: 13px; color: #555; margin-bottom: 32px; }
+  h2 { font-size: 17px; background: #1a3a6b; color: #fff; padding: 8px 14px; border-radius: 4px; margin: 32px 0 16px; page-break-after: avoid; }
+  .qa { margin-bottom: 22px; page-break-inside: avoid; }
+  .question { font-weight: bold; font-size: 15px; color: #1a3a6b; margin-bottom: 6px; }
+  .answer { background: #f7f9fc; border-left: 4px solid #1a3a6b; padding: 10px 14px; border-radius: 0 4px 4px 0; color: #222; }
+  .print-btn { background: #1a3a6b; color: white; border: none; padding: 10px 24px; font-size: 15px; border-radius: 6px; cursor: pointer; margin-bottom: 24px; }
+  @media print { .print-btn { display: none; } h2 { background: #1a3a6b !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; } .answer { background: #f7f9fc !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
+</style></head><body>
+<button class="print-btn" onclick="window.print()">🖨 Print / Save as PDF</button>
+<h1>EM Interview Prep — Q&A Reference</h1>
+<div class="meta">Praveen Kumar Surulivel &nbsp;|&nbsp; Mercedes-Benz Tech Malaysia Interview &nbsp;|&nbsp; ${new Date().toLocaleDateString('en-GB', {day:'numeric',month:'long',year:'numeric'})}</div>`;
+
+  for (const [cat, data] of Object.entries(QUESTIONS)) {
+    html += `<h2>${data.icon || ''} ${cat}</h2>`;
+    for (const item of data.questions) {
+      qNum++;
+      const ans = (item.answer || '').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+      html += `<div class="qa"><div class="question">Q${qNum}. ${item.q}</div><div class="answer">${ans || '<em>No model answer yet.</em>'}</div></div>`;
+    }
+  }
+  html += `</body></html>`;
+
+  const win = window.open('', '_blank');
+  win.document.write(html);
+  win.document.close();
+  setTimeout(() => win.print(), 800);
 }
 
 // ===================== EXPORT =====================
