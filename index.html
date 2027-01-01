@@ -356,19 +356,27 @@
           <input type="file" id="videoFileInput" accept="video/*" onchange="loadReviewVideo(this)" style="color:var(--text);font-size:13px;" />
         </div>
 
-        <video id="reviewVideoPlayer" controls style="display:none;width:100%;max-height:320px;border-radius:8px;background:#000;margin-bottom:14px;" onplay="startVideoTranscription()" onpause="stopVideoTranscription()" onended="stopVideoTranscription()"></video>
+        <video id="reviewVideoPlayer" controls style="display:none;width:100%;max-height:320px;border-radius:8px;background:#000;margin-bottom:10px;"></video>
+
+        <div style="background:var(--card2);border:1px solid var(--border);border-radius:8px;padding:12px;margin-bottom:14px;font-size:13px;color:var(--text-muted);">
+          💡 <strong style="color:var(--text);">How transcription works:</strong> Play your video with speakers on, then click <strong style="color:var(--green);">Start Transcribing</strong>. The microphone will capture your voice from the speakers. <br>Or simply <strong style="color:var(--text);">type/paste your answer</strong> in the box below — then click Get AI Feedback.
+        </div>
+
+        <div style="display:flex;gap:10px;margin-bottom:14px;flex-wrap:wrap;">
+          <button class="btn btn-green" id="videoTranscribeBtn" onclick="toggleVideoTranscription()">🎙 Start Transcribing</button>
+          <span id="videoTranscribeStatus" style="font-size:13px;color:var(--green);align-self:center;display:none;">● Live — speak now...</span>
+        </div>
 
         <div style="margin-bottom:10px;">
           <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;">
             <label style="font-size:13px;color:var(--text-muted);">Your Answer Transcript</label>
-            <span id="videoTranscribeStatus" style="font-size:12px;color:var(--green);display:none;">🎙 Transcribing...</span>
           </div>
-          <textarea id="videoTranscript" rows="6" class="search-input" placeholder="Transcript will appear here as you play the video. You can also type or paste your answer manually..." style="width:100%;resize:vertical;font-size:14px;line-height:1.6;padding:12px;"></textarea>
+          <textarea id="videoTranscript" rows="6" class="search-input" placeholder="Transcript appears here when transcribing. Or type / paste your answer manually..." style="width:100%;resize:vertical;font-size:14px;line-height:1.6;padding:12px;"></textarea>
         </div>
 
         <div style="display:flex;gap:10px;flex-wrap:wrap;">
           <button class="btn btn-primary" onclick="submitVideoReview()">📊 Get AI Feedback</button>
-          <button class="btn btn-secondary btn-sm" onclick="document.getElementById('videoTranscript').value=''">🗑 Clear Transcript</button>
+          <button class="btn btn-secondary btn-sm" onclick="document.getElementById('videoTranscript').value=''">🗑 Clear</button>
         </div>
 
         <div id="videoLoadingArea" class="loading hidden" style="margin-top:14px;">
@@ -1486,11 +1494,20 @@ function loadReviewVideo(input) {
   player.style.display = 'block';
 }
 
-function startVideoTranscription() {
+function toggleVideoTranscription() {
+  const btn = document.getElementById('videoTranscribeBtn');
   const status = document.getElementById('videoTranscribeStatus');
+  if (videoRecognition) {
+    // Stop
+    try { videoRecognition.stop(); } catch(e){}
+    videoRecognition = null;
+    btn.textContent = '🎙 Start Transcribing';
+    btn.className = 'btn btn-green';
+    status.style.display = 'none';
+    return;
+  }
   if (!('webkitSpeechRecognition' in window || 'SpeechRecognition' in window)) {
-    status.textContent = '⚠ Auto-transcription not supported in this browser. Type manually.';
-    status.style.display = 'inline';
+    alert('Auto-transcription is not supported in this browser.\nPlease use Chrome or Edge, or type your answer manually.');
     return;
   }
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -1499,7 +1516,7 @@ function startVideoTranscription() {
   videoRecognition.interimResults = true;
   videoRecognition.lang = 'en-US';
   const box = document.getElementById('videoTranscript');
-  let finalText = box.value;
+  let finalText = box.value ? box.value.trim() + ' ' : '';
   videoRecognition.onresult = (e) => {
     let interim = '';
     for (let i = e.resultIndex; i < e.results.length; i++) {
@@ -1508,14 +1525,28 @@ function startVideoTranscription() {
     }
     box.value = finalText + interim;
   };
-  videoRecognition.onerror = () => { status.textContent = '⚠ Transcription stopped.'; };
+  videoRecognition.onerror = (e) => {
+    status.textContent = '⚠ Mic error: ' + e.error;
+    btn.textContent = '🎙 Start Transcribing';
+    btn.className = 'btn btn-green';
+    videoRecognition = null;
+  };
+  videoRecognition.onend = () => {
+    // Auto-restart if still active (Chrome stops after silence)
+    if (videoRecognition) { try { videoRecognition.start(); } catch(e){} }
+  };
   videoRecognition.start();
+  btn.textContent = '⏹ Stop Transcribing';
+  btn.className = 'btn btn-red';
   status.style.display = 'inline';
 }
 
 function stopVideoTranscription() {
   if (videoRecognition) { try { videoRecognition.stop(); } catch(e){} videoRecognition = null; }
-  document.getElementById('videoTranscribeStatus').style.display = 'none';
+  const btn = document.getElementById('videoTranscribeBtn');
+  if (btn) { btn.textContent = '🎙 Start Transcribing'; btn.className = 'btn btn-green'; }
+  const status = document.getElementById('videoTranscribeStatus');
+  if (status) status.style.display = 'none';
 }
 
 async function submitVideoReview() {
