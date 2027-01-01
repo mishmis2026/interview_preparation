@@ -1609,24 +1609,37 @@ The candidate is Praveen Kumar Surulivel, an Engineering Manager from Mbition (M
 ${pptContent ? `PRESENTATION SLIDES CONTENT:\n"""\n${pptContent}\n"""\n` : ''}
 ${transcript ? `WHAT THE CANDIDATE SAID (transcribed from video):\n"""\n${transcript}\n"""` : ''}
 
-Please give structured feedback:
+Please give structured feedback across two parts:
 
+---
+PART A — CONTENT & COVERAGE
 1. **Overall Score** (out of 10) — one line summary
-2. **Slide Coverage** — which key points from the PPT were well covered? What was skipped or rushed?
-3. **Self Introduction Quality** — was it clear, confident, memorable? Did it highlight the right strengths for a leadership role?
-4. **Case Study Delivery** — was the situation, problem, action and result clearly explained?
-5. **Communication & Delivery** — pace, clarity, confidence, eye contact cues from the transcript
-6. **What to Improve** — top 3 specific things to fix before the actual interview
-7. **Suggested Opening Line** — give a stronger version of how they should start the introduction
+2. **Slide Coverage** — which key points from the PPT were well covered? What was skipped or rushed? List specifically.
+3. **Self Introduction Quality** — was it clear, confident, memorable? Did it highlight the right strengths for a leadership role at Mercedes-Benz Malaysia?
+4. **Case Study Delivery** — was the situation, problem, action and result clearly explained? Was the impact quantified?
 
-Keep all feedback direct, practical, and in simple English. This person is preparing for an important internal interview.`;
+---
+PART B — HOW YOU PRESENTED YOURSELF
+5. **First Impression** — based on the transcript, what would a panel think of this person in the first 30 seconds? Be honest.
+6. **Confidence & Energy** — did the person sound confident or hesitant? Were there signs of nervousness (filler words, repetition, rushing)?
+7. **Leadership Presence** — did they come across as a leader? Did they own the room or did they sound like they were just reporting facts?
+8. **Clarity & Pace** — was it easy to follow? Were sentences too long or too short? Any parts that would confuse the panel?
+9. **Emotional Connect** — did the story feel genuine and personal? Or did it sound rehearsed and robotic?
+
+---
+PART C — IMPROVEMENT PLAN
+10. **Top 3 things to fix** — specific, actionable, prioritised
+11. **Stronger Opening Line** — rewrite the first 3-4 sentences of the introduction to make a stronger impact
+12. **One Sentence to Add** — give one powerful sentence they can add to the case study to make it more memorable
+
+Keep all feedback honest, direct, and in simple English. Do not sugarcoat. This person has an important internal interview and needs real coaching.`;
 
 
   try {
     const res = await fetch('https://api.anthropic.com/v1/messages', {
       method: 'POST',
       headers: { 'x-api-key': apiKey, 'anthropic-version': '2023-06-01', 'content-type': 'application/json', 'anthropic-dangerous-direct-browser-access': 'true' },
-      body: JSON.stringify({ model: 'claude-opus-4-5', max_tokens: 1024, messages: [{ role: 'user', content: prompt }] })
+      body: JSON.stringify({ model: 'claude-opus-4-5', max_tokens: 2048, messages: [{ role: 'user', content: prompt }] })
     });
     const data = await res.json();
     const feedback = data.content?.[0]?.text || 'No feedback received.';
