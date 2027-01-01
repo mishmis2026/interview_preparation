@@ -337,6 +337,47 @@
 
     <div id="mockScoreArea" class="hidden"></div>
 
+    <!-- VIDEO REVIEW PANEL -->
+    <div class="card" style="margin-top:24px;">
+      <div style="display:flex;align-items:center;justify-content:space-between;cursor:pointer;" onclick="toggleVideoPanel()">
+        <div style="font-size:15px;font-weight:600;">📹 Video Review — Upload &amp; Get Feedback</div>
+        <span id="videoPanelToggle" style="font-size:18px;color:var(--text-muted);">﹢</span>
+      </div>
+      <div id="videoPanelBody" style="display:none;margin-top:16px;">
+        <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px;">Select your recorded interview video. The app will play it and try to transcribe your answers. You can also type or paste the transcript manually, then get AI feedback.</p>
+
+        <div style="margin-bottom:14px;">
+          <label style="font-size:13px;color:var(--text-muted);display:block;margin-bottom:6px;">Interview Question (optional — helps AI give better feedback)</label>
+          <input type="text" id="videoQuestion" class="search-input" placeholder="e.g. Tell me about your leadership style" style="width:100%;" />
+        </div>
+
+        <div style="margin-bottom:14px;">
+          <label style="font-size:13px;color:var(--text-muted);display:block;margin-bottom:6px;">Select video file from your PC</label>
+          <input type="file" id="videoFileInput" accept="video/*" onchange="loadReviewVideo(this)" style="color:var(--text);font-size:13px;" />
+        </div>
+
+        <video id="reviewVideoPlayer" controls style="display:none;width:100%;max-height:320px;border-radius:8px;background:#000;margin-bottom:14px;" onplay="startVideoTranscription()" onpause="stopVideoTranscription()" onended="stopVideoTranscription()"></video>
+
+        <div style="margin-bottom:10px;">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;">
+            <label style="font-size:13px;color:var(--text-muted);">Your Answer Transcript</label>
+            <span id="videoTranscribeStatus" style="font-size:12px;color:var(--green);display:none;">🎙 Transcribing...</span>
+          </div>
+          <textarea id="videoTranscript" rows="6" class="search-input" placeholder="Transcript will appear here as you play the video. You can also type or paste your answer manually..." style="width:100%;resize:vertical;font-size:14px;line-height:1.6;padding:12px;"></textarea>
+        </div>
+
+        <div style="display:flex;gap:10px;flex-wrap:wrap;">
+          <button class="btn btn-primary" onclick="submitVideoReview()">📊 Get AI Feedback</button>
+          <button class="btn btn-secondary btn-sm" onclick="document.getElementById('videoTranscript').value=''">🗑 Clear Transcript</button>
+        </div>
+
+        <div id="videoLoadingArea" class="loading hidden" style="margin-top:14px;">
+          <span class="spinner"></span> AI is reviewing your interview...
+        </div>
+        <div id="videoFeedbackArea" style="margin-top:14px;"></div>
+      </div>
+    </div>
+
     <div class="history-section">
       <div class="history-header">
         <span class="history-title">Session History</span>
@@ -1425,6 +1466,97 @@ async function callClaude(prompt) {
   const jsonMatch = text.match(/\{[\s\S]*\}/);
   if (!jsonMatch) throw new Error('No JSON in response');
   return jsonMatch[0];
+}
+
+// ===================== VIDEO REVIEW =====================
+let videoRecognition = null;
+
+function toggleVideoPanel() {
+  const body = document.getElementById('videoPanelBody');
+  const toggle = document.getElementById('videoPanelToggle');
+  const open = body.style.display === 'none';
+  body.style.display = open ? 'block' : 'none';
+  toggle.textContent = open ? '−' : '﹢';
+}
+
+function loadReviewVideo(input) {
+  if (!input.files || !input.files[0]) return;
+  const player = document.getElementById('reviewVideoPlayer');
+  player.src = URL.createObjectURL(input.files[0]);
+  player.style.display = 'block';
+}
+
+function startVideoTranscription() {
+  const status = document.getElementById('videoTranscribeStatus');
+  if (!('webkitSpeechRecognition' in window || 'SpeechRecognition' in window)) {
+    status.textContent = '⚠ Auto-transcription not supported in this browser. Type manually.';
+    status.style.display = 'inline';
+    return;
+  }
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  videoRecognition = new SR();
+  videoRecognition.continuous = true;
+  videoRecognition.interimResults = true;
+  videoRecognition.lang = 'en-US';
+  const box = document.getElementById('videoTranscript');
+  let finalText = box.value;
+  videoRecognition.onresult = (e) => {
+    let interim = '';
+    for (let i = e.resultIndex; i < e.results.length; i++) {
+      if (e.results[i].isFinal) finalText += e.results[i][0].transcript + ' ';
+      else interim += e.results[i][0].transcript;
+    }
+    box.value = finalText + interim;
+  };
+  videoRecognition.onerror = () => { status.textContent = '⚠ Transcription stopped.'; };
+  videoRecognition.start();
+  status.style.display = 'inline';
+}
+
+function stopVideoTranscription() {
+  if (videoRecognition) { try { videoRecognition.stop(); } catch(e){} videoRecognition = null; }
+  document.getElementById('videoTranscribeStatus').style.display = 'none';
+}
+
+async function submitVideoReview() {
+  const transcript = document.getElementById('videoTranscript').value.trim();
+  const question = document.getElementById('videoQuestion').value.trim();
+  if (!transcript) { alert('Please add a transcript first — play the video or type your answer.'); return; }
+  if (!apiKey) { openSettings(); return; }
+
+  document.getElementById('videoLoadingArea').classList.remove('hidden');
+  document.getElementById('videoFeedbackArea').innerHTML = '';
+
+  const prompt = `You are an expert interview coach reviewing a recorded interview answer.
+${question ? `Interview Question: "${question}"` : 'No specific question provided — review the answer generally.'}
+
+Candidate's Answer (transcribed from video):
+"${transcript}"
+
+Please provide structured feedback covering:
+1. **Overall Score** (out of 10) with one-line summary
+2. **Strengths** — what they did well (2-3 points)
+3. **Areas to Improve** — specific gaps (2-3 points)
+4. **Communication** — pace, clarity, filler words, confidence
+5. **Structure** — did they use STAR format? Was it logical?
+6. **Suggested Improvement** — rewrite the key part of their answer in a better way
+
+Keep feedback direct, honest, and actionable. Use simple language.`;
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'x-api-key': apiKey, 'anthropic-version': '2023-06-01', 'content-type': 'application/json', 'anthropic-dangerous-direct-browser-access': 'true' },
+      body: JSON.stringify({ model: 'claude-opus-4-5', max_tokens: 1024, messages: [{ role: 'user', content: prompt }] })
+    });
+    const data = await res.json();
+    const feedback = data.content?.[0]?.text || 'No feedback received.';
+    document.getElementById('videoFeedbackArea').innerHTML = `<div class="score-area" style="margin-top:0;">${feedback.replace(/\n/g,'<br>').replace(/\*\*(.*?)\*\*/g,'<strong>$1</strong>')}</div>`;
+  } catch(e) {
+    document.getElementById('videoFeedbackArea').innerHTML = `<div class="alert alert-warn">Error: ${e.message}</div>`;
+  } finally {
+    document.getElementById('videoLoadingArea').classList.add('hidden');
+  }
 }
 
 // ===================== AUDIO TEXT EXPORT =====================
