@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>EM Interview Prep</title>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <style>
   :root {
     --bg: #0f1117;
@@ -337,50 +338,58 @@
 
     <div id="mockScoreArea" class="hidden"></div>
 
-    <!-- VIDEO REVIEW PANEL -->
+    <!-- PRESENTATION REVIEW PANEL -->
     <div class="card" style="margin-top:24px;">
       <div style="display:flex;align-items:center;justify-content:space-between;cursor:pointer;" onclick="toggleVideoPanel()">
-        <div style="font-size:15px;font-weight:600;">📹 Video Review — Upload &amp; Get Feedback</div>
+        <div style="font-size:15px;font-weight:600;">📊 Presentation Review — Self Introduction &amp; Case Studies</div>
         <span id="videoPanelToggle" style="font-size:18px;color:var(--text-muted);">﹢</span>
       </div>
       <div id="videoPanelBody" style="display:none;margin-top:16px;">
-        <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px;">Select your recorded interview video. The app will play it and try to transcribe your answers. You can also type or paste the transcript manually, then get AI feedback.</p>
+        <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;">Upload your PPT and your recorded video. The AI will review how well you covered your slides, your delivery, structure, and confidence.</p>
 
-        <div style="margin-bottom:14px;">
-          <label style="font-size:13px;color:var(--text-muted);display:block;margin-bottom:6px;">Interview Question (optional — helps AI give better feedback)</label>
-          <input type="text" id="videoQuestion" class="search-input" placeholder="e.g. Tell me about your leadership style" style="width:100%;" />
+        <!-- STEP 1: PPT Upload -->
+        <div style="background:var(--card2);border:1px solid var(--border);border-radius:8px;padding:14px;margin-bottom:14px;">
+          <div style="font-size:14px;font-weight:600;margin-bottom:10px;">Step 1 — Upload your PPT / PPTX</div>
+          <input type="file" id="pptFileInput" accept=".ppt,.pptx" onchange="loadPPT(this)" style="color:var(--text);font-size:13px;" />
+          <div id="pptStatus" style="font-size:13px;color:var(--text-muted);margin-top:8px;"></div>
+          <textarea id="pptContent" rows="5" class="search-input" placeholder="Slide content will appear here after upload. You can also paste your key points manually..." style="width:100%;resize:vertical;font-size:13px;line-height:1.6;padding:10px;margin-top:10px;display:none;"></textarea>
         </div>
 
-        <div style="margin-bottom:14px;">
-          <label style="font-size:13px;color:var(--text-muted);display:block;margin-bottom:6px;">Select video file from your PC</label>
+        <!-- STEP 2: Video Upload -->
+        <div style="background:var(--card2);border:1px solid var(--border);border-radius:8px;padding:14px;margin-bottom:14px;">
+          <div style="font-size:14px;font-weight:600;margin-bottom:10px;">Step 2 — Upload your recorded video</div>
           <input type="file" id="videoFileInput" accept="video/*" onchange="loadReviewVideo(this)" style="color:var(--text);font-size:13px;" />
+          <video id="reviewVideoPlayer" controls style="display:none;width:100%;max-height:280px;border-radius:8px;background:#000;margin-top:10px;"></video>
         </div>
 
-        <video id="reviewVideoPlayer" controls style="display:none;width:100%;max-height:320px;border-radius:8px;background:#000;margin-bottom:10px;"></video>
-
-        <div style="background:var(--card2);border:1px solid var(--border);border-radius:8px;padding:12px;margin-bottom:14px;font-size:13px;color:var(--text-muted);">
-          💡 <strong style="color:var(--text);">How transcription works:</strong> Play your video with speakers on, then click <strong style="color:var(--green);">Start Transcribing</strong>. The microphone will capture your voice from the speakers. <br>Or simply <strong style="color:var(--text);">type/paste your answer</strong> in the box below — then click Get AI Feedback.
-        </div>
-
-        <div style="display:flex;gap:10px;margin-bottom:14px;flex-wrap:wrap;">
-          <button class="btn btn-green" id="videoTranscribeBtn" onclick="toggleVideoTranscription()">🎙 Start Transcribing</button>
-          <span id="videoTranscribeStatus" style="font-size:13px;color:var(--green);align-self:center;display:none;">● Live — speak now...</span>
-        </div>
-
-        <div style="margin-bottom:10px;">
-          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;">
-            <label style="font-size:13px;color:var(--text-muted);">Your Answer Transcript</label>
+        <!-- STEP 3: Transcript -->
+        <div style="background:var(--card2);border:1px solid var(--border);border-radius:8px;padding:14px;margin-bottom:14px;">
+          <div style="font-size:14px;font-weight:600;margin-bottom:6px;">Step 3 — Transcript of what you said</div>
+          <p style="font-size:12px;color:var(--text-muted);margin-bottom:10px;">Play video with speakers on → click Start Transcribing (mic captures audio). Or type key points manually.</p>
+          <div style="display:flex;gap:10px;margin-bottom:10px;flex-wrap:wrap;">
+            <button class="btn btn-green" id="videoTranscribeBtn" onclick="toggleVideoTranscription()">🎙 Start Transcribing</button>
+            <span id="videoTranscribeStatus" style="font-size:13px;color:var(--green);align-self:center;display:none;">● Recording — speak now...</span>
           </div>
-          <textarea id="videoTranscript" rows="6" class="search-input" placeholder="Transcript appears here when transcribing. Or type / paste your answer manually..." style="width:100%;resize:vertical;font-size:14px;line-height:1.6;padding:12px;"></textarea>
+          <textarea id="videoTranscript" rows="6" class="search-input" placeholder="What you said in the video — transcribed or typed manually..." style="width:100%;resize:vertical;font-size:13px;line-height:1.6;padding:10px;"></textarea>
+        </div>
+
+        <!-- Presentation type selector -->
+        <div style="margin-bottom:14px;">
+          <label style="font-size:13px;color:var(--text-muted);display:block;margin-bottom:6px;">What type of presentation is this?</label>
+          <select id="presentationType" class="search-input" style="max-width:320px;">
+            <option value="self-intro">Self Introduction</option>
+            <option value="case-study">Case Study</option>
+            <option value="both">Both — Self Intro + Case Study</option>
+          </select>
         </div>
 
         <div style="display:flex;gap:10px;flex-wrap:wrap;">
           <button class="btn btn-primary" onclick="submitVideoReview()">📊 Get AI Feedback</button>
-          <button class="btn btn-secondary btn-sm" onclick="document.getElementById('videoTranscript').value=''">🗑 Clear</button>
+          <button class="btn btn-secondary btn-sm" onclick="document.getElementById('videoTranscript').value='';document.getElementById('pptContent').value='';">🗑 Clear All</button>
         </div>
 
         <div id="videoLoadingArea" class="loading hidden" style="margin-top:14px;">
-          <span class="spinner"></span> AI is reviewing your interview...
+          <span class="spinner"></span> AI is reviewing your presentation...
         </div>
         <div id="videoFeedbackArea" style="margin-top:14px;"></div>
       </div>
@@ -1494,6 +1503,38 @@ function loadReviewVideo(input) {
   player.style.display = 'block';
 }
 
+async function loadPPT(input) {
+  if (!input.files || !input.files[0]) return;
+  const status = document.getElementById('pptStatus');
+  const contentBox = document.getElementById('pptContent');
+  status.textContent = 'Reading PPT...';
+  contentBox.style.display = 'none';
+  try {
+    const file = input.files[0];
+    const arrayBuffer = await file.arrayBuffer();
+    if (typeof JSZip === 'undefined') { status.textContent = '⚠ JSZip not loaded. Paste your slide content manually below.'; contentBox.style.display = 'block'; return; }
+    const zip = await JSZip.loadAsync(arrayBuffer);
+    const slideFiles = Object.keys(zip.files).filter(n => n.match(/ppt\/slides\/slide\d+\.xml/)).sort();
+    if (slideFiles.length === 0) { status.textContent = '⚠ Could not read slides. Paste your content manually.'; contentBox.style.display = 'block'; return; }
+    let allText = '';
+    let slideNum = 0;
+    for (const sf of slideFiles) {
+      slideNum++;
+      const xml = await zip.files[sf].async('string');
+      const texts = [];
+      const matches = xml.matchAll(/<a:t[^>]*>([\s\S]*?)<\/a:t>/g);
+      for (const m of matches) { const t = m[1].trim(); if (t) texts.push(t); }
+      if (texts.length) allText += `\n--- Slide ${slideNum} ---\n` + texts.join(' ') + '\n';
+    }
+    contentBox.value = allText.trim();
+    contentBox.style.display = 'block';
+    status.textContent = `✓ Extracted ${slideFiles.length} slides successfully.`;
+  } catch(e) {
+    status.textContent = '⚠ Could not read file: ' + e.message + '. Paste content manually.';
+    contentBox.style.display = 'block';
+  }
+}
+
 function toggleVideoTranscription() {
   const btn = document.getElementById('videoTranscribeBtn');
   const status = document.getElementById('videoTranscribeStatus');
@@ -1551,28 +1592,35 @@ function stopVideoTranscription() {
 
 async function submitVideoReview() {
   const transcript = document.getElementById('videoTranscript').value.trim();
-  const question = document.getElementById('videoQuestion').value.trim();
-  if (!transcript) { alert('Please add a transcript first — play the video or type your answer.'); return; }
+  const pptContent = document.getElementById('pptContent') ? document.getElementById('pptContent').value.trim() : '';
+  const presType = document.getElementById('presentationType') ? document.getElementById('presentationType').value : 'both';
+  if (!transcript && !pptContent) { alert('Please add your transcript or PPT content first.'); return; }
   if (!apiKey) { openSettings(); return; }
 
   document.getElementById('videoLoadingArea').classList.remove('hidden');
   document.getElementById('videoFeedbackArea').innerHTML = '';
 
-  const prompt = `You are an expert interview coach reviewing a recorded interview answer.
-${question ? `Interview Question: "${question}"` : 'No specific question provided — review the answer generally.'}
+  const typeLabel = presType === 'self-intro' ? 'Self Introduction' : presType === 'case-study' ? 'Case Study' : 'Self Introduction and Case Study';
 
-Candidate's Answer (transcribed from video):
-"${transcript}"
+  const prompt = `You are an expert interview coach reviewing a recorded ${typeLabel} presentation.
 
-Please provide structured feedback covering:
-1. **Overall Score** (out of 10) with one-line summary
-2. **Strengths** — what they did well (2-3 points)
-3. **Areas to Improve** — specific gaps (2-3 points)
-4. **Communication** — pace, clarity, filler words, confidence
-5. **Structure** — did they use STAR format? Was it logical?
-6. **Suggested Improvement** — rewrite the key part of their answer in a better way
+The candidate is Praveen Kumar Surulivel, an Engineering Manager from Mbition (Mercedes-Benz Germany), interviewing for a Team Lead role at Mercedes-Benz Tech Malaysia.
 
-Keep feedback direct, honest, and actionable. Use simple language.`;
+${pptContent ? `PRESENTATION SLIDES CONTENT:\n"""\n${pptContent}\n"""\n` : ''}
+${transcript ? `WHAT THE CANDIDATE SAID (transcribed from video):\n"""\n${transcript}\n"""` : ''}
+
+Please give structured feedback:
+
+1. **Overall Score** (out of 10) — one line summary
+2. **Slide Coverage** — which key points from the PPT were well covered? What was skipped or rushed?
+3. **Self Introduction Quality** — was it clear, confident, memorable? Did it highlight the right strengths for a leadership role?
+4. **Case Study Delivery** — was the situation, problem, action and result clearly explained?
+5. **Communication & Delivery** — pace, clarity, confidence, eye contact cues from the transcript
+6. **What to Improve** — top 3 specific things to fix before the actual interview
+7. **Suggested Opening Line** — give a stronger version of how they should start the introduction
+
+Keep all feedback direct, practical, and in simple English. This person is preparing for an important internal interview.`;
+
 
   try {
     const res = await fetch('https://api.anthropic.com/v1/messages', {
